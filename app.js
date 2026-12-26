@@ -5,6 +5,11 @@ const CONFIG = {
   storageKey: "det-foerste-aar-progress-v1",
   photoRoot: "assets/photos/",
   bowlingDurationMinutes: 120,
+  welcomePhotos: [
+    { image: "IMG_2903.jpg", alt: "Et billede af os sammen med en gave" },
+    { image: "IMG_2164.jpg", alt: "Et tæt billede af os sammen" },
+    { image: "IMG_2904.jpg", alt: "Et billede af os sammen" }
+  ],
   chapters: [
     {
       title: "Hvor det hele begyndte",
@@ -15,6 +20,7 @@ const CONFIG = {
       prompt: "Hvad står der, når du flytter hvert bogstav én plads tilbage?",
       display: "U J O E F S",
       hint: "Prøv at flytte det første U tilbage til T. Resten følger samme mønster.",
+      incorrect: "Ikke helt — prøv igen. Du skal nok finde sporet.",
       answer: ["tinder"],
       digit: "6",
       success: "Helt rigtigt. Vores historie begyndte dér. Dit første bonus-tal er A = 6.",
@@ -29,6 +35,7 @@ const CONFIG = {
       prompt: "Hvad bliver summen?",
       display: "27.12  →  2 + 7 + 1 + 2",
       hint: "Datoen er 27. december 2025. Tag kun dag og måned med i regnestykket.",
+      incorrect: "Tæt på. Læg cifrene fra dag og måned sammen.",
       answer: ["12"],
       digit: "2",
       success: "Ja — 2 + 7 + 1 + 2 = 12. Dit bonus-tal B = 2.",
@@ -43,6 +50,7 @@ const CONFIG = {
       prompt: "Hvor mange dage havde vi været kærester, da jeg endelig fik lov til at tage et ordentligt billede af dig?",
       display: "",
       hint: "Det var den første dag i maj.",
+      incorrect: "Ikke helt. Tæl dagene fra 27. december til den første maj.",
       answer: ["125", "125 dage"],
       digit: "7",
       success: "125 dage skulle der gå. Men det var ventetiden værd. Dit bonus-tal C = 7.",
@@ -54,13 +62,14 @@ const CONFIG = {
       image: "04.jpg",
       caption: "Nogle gange viser kærlighed sig i, at man bare er der.",
       intro: "Da jeg ikke måtte køre på grund af epilepsi, var du klar til at tage mig med — og turde kæmpe dig igennem alt det, der fulgte med. Du har kørt mig mange steder hen og ventet med at køre hjem, så jeg kunne komme sikkert derfra.",
-      prompt: "Hvilket sted hentede du mig fra, da du skulle køre mig hjem?",
+      prompt: "Hvilken læreplads hentede du mig fra, da du skulle køre mig hjem?",
       display: "",
-      hint: "Det lå på min vagt i Kløften.",
-      answer: ["arbejde", "mit arbejde", "kløften", "arbejde i kløften"],
-      answerKeywords: ["arbejde", "kløften"],
+      hint: "Tænk på min læreplads i Sønderjylland.",
+      incorrect: "Ikke helt — tænk på min læreplads i Sønderjylland.",
+      answer: ["fgu sønderjylland"],
+      answerKeywords: ["fgu", "sønderjylland"],
       digit: "7",
-      success: "Præcis — fra mit arbejde i Kløften. Og du gjorde så meget mere end det. Du tog dig af mig, holdt af mig og var der, når jeg havde brug for det. Dit bonus-tal D = 7.",
+      success: "Præcis — fra min læreplads på FGU Sønderjylland. Og du gjorde så meget mere end det. Du tog dig af mig, holdt af mig og var der, når jeg havde brug for det. Dit bonus-tal D = 7.",
       placeholder: "Stedet"
     },
     {
@@ -72,6 +81,7 @@ const CONFIG = {
       prompt: "",
       display: "Fire øjne mødes.<br>Ingen ord behøves.<br>Ro i et øjeblik.<br>Et minde bliver til.",
       hint: "Se på det allerførste bogstav i hver linje.",
+      incorrect: "Læs begyndelsesbogstaverne på de fire linjer.",
       answer: ["fire"],
       digit: "4",
       success: "FIRE — godt set. Dit bonus-tal E = 4.",
@@ -86,7 +96,8 @@ const CONFIG = {
       prompt: "Hvilket LEGO-sæt gav du mig som det første, efter vi blev kærester?",
       display: "",
       hint: "Tænk på Batmobilen fra The Batman (2022).",
-      answer: ["batmobilen fra the batman kathrine"],
+      incorrect: "Ikke helt — tænk på LEGO-Batmobilen fra The Batman.",
+      answer: ["batmobilen fra the batman kathrine", "lego batmobilen"],
       answerKeywords: ["batmobil", "batman"],
       digit: "",
       success: "Ja — LEGO Batmobilen fra The Batman (2022). Du gav den til mig, og sådan begyndte vores fælles byggeglæde.",
@@ -98,11 +109,43 @@ const CONFIG = {
 };
 
 const app = document.querySelector("#app");
+const themeStorageKey = "det-foerste-aar-theme-v1";
 const initialState = () => ({ screen: "welcome", chapter: 0, digits: {}, completed: false, giftDate: "", giftTime: "" });
 let state = loadState();
 let feedbackText = "";
 let feedbackCorrect = false;
 let hintOpen = false;
+
+function loadTheme() {
+  try {
+    const theme = localStorage.getItem(themeStorageKey);
+    return theme === "light" || theme === "dark" ? theme : "";
+  } catch (error) {
+    console.warn("Kunne ikke indlæse temaindstillingen.", error);
+    return "";
+  }
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f7f2eb" : "#100d12";
+}
+
+function saveTheme(theme) {
+  try {
+    localStorage.setItem(themeStorageKey, theme);
+  } catch (error) {
+    console.warn("Kunne ikke gemme temaindstillingen i denne browser.", error);
+  }
+}
+
+let selectedTheme = loadTheme();
+
+function chooseTheme(theme) {
+  selectedTheme = theme;
+  applyTheme(theme);
+  saveTheme(theme);
+}
 
 function loadState() {
   try {
@@ -195,6 +238,13 @@ function photoFallback() {
   return `<div class="photo-fallback" data-photo-fallback hidden>Her kommer et af vores egne billeder.<br><span style="font: 11px var(--sans); letter-spacing: .06em">Læg billederne i assets/photos — se README</span></div>`;
 }
 
+function welcomeGalleryMarkup() {
+  const photos = CONFIG.welcomePhotos.map(({ image, alt }) => `
+    <div class="collage-item">${imageMarkup(image, "", alt)}<span aria-hidden="true">✦</span></div>
+  `).join("");
+  return `<div class="collage welcome-gallery" role="group" aria-label="Billedgalleri fra vores første år">${photos}</div>`;
+}
+
 function digitsTrackerMarkup() {
   const slots = Array.from({ length: 5 }, (_, index) => {
     const label = String.fromCharCode(65 + index);
@@ -205,12 +255,12 @@ function digitsTrackerMarkup() {
   return `<section class="digits-tracker" aria-label="Bonus-tal fra kapitlerne"><p class="digits-tracker-title">Bonus-tal fra kapitlerne</p><div class="digit-slots">${slots}</div></section>`;
 }
 
-function viewFrame({ image, caption, eyebrow, progress, content, footer = true, showDigits = false }) {
+function viewFrame({ image, gallery, caption, eyebrow, progress, content, footer = true, showDigits = false }) {
   return `
     <section class="experience">
       <aside class="visual-side">
-        ${image ? imageMarkup(image) : ""}
-        ${photoFallback()}
+        ${gallery || (image ? imageMarkup(image) : "")}
+        ${gallery ? "" : photoFallback()}
         <div class="visual-caption">
           <p class="eyebrow">${eyebrow}</p>
           <p>${caption}</p>
@@ -233,10 +283,25 @@ function viewFrame({ image, caption, eyebrow, progress, content, footer = true, 
 }
 
 function renderWelcome() {
+  const gallery = welcomeGalleryMarkup();
   const content = `
     <p class="eyebrow">Til Kathrine · 27. december 2026</p>
     <h1>Det første år</h1>
     <p class="lead">For et år siden begyndte vores historie. Siden da har vi skabt minder, grinet sammen og oplevet en masse.<br><br>Men hvor godt husker du egentlig vores første år?</p>
+    <fieldset class="theme-choice">
+      <legend>Vil du have light mode eller dark mode?</legend>
+      <div class="theme-options">
+        <label class="theme-option${selectedTheme === "light" ? " is-selected" : ""}">
+          <input type="radio" name="theme-choice" value="light" ${selectedTheme === "light" ? "checked" : ""}>
+          <span>Light mode</span>
+        </label>
+        <label class="theme-option${selectedTheme === "dark" ? " is-selected" : ""}">
+          <input type="radio" name="theme-choice" value="dark" ${selectedTheme === "dark" ? "checked" : ""}>
+          <span>Dark mode</span>
+        </label>
+      </div>
+      <p class="theme-choice-hint">${selectedTheme ? "Temaet låses, når du starter spillet." : "Vælg et tema for at begynde."}</p>
+    </fieldset>
     <section class="timer-block" aria-label="Tid sammen">
       <p class="timer-title">Så længe har vi været os.</p>
       <div class="timer" id="timer">
@@ -246,11 +311,11 @@ function renderWelcome() {
         <div class="timer-item"><span class="timer-number" data-time="seconds">—</span><span class="timer-unit">Sekunder</span></div>
       </div>
     </section>
-    <div class="action-row"><button class="button" type="button" data-action="begin">${state.chapter > 0 ? "Fortsæt rejsen" : "Begynd rejsen"} <span class="arrow" aria-hidden="true">→</span></button></div>
+    <div class="action-row"><button class="button" type="button" data-action="begin" ${selectedTheme ? "" : "disabled"}>${state.chapter > 0 ? "Fortsæt rejsen" : "Begynd rejsen"}</button></div>
   `;
   app.innerHTML = viewFrame({
-    image: "01.jpg",
-    caption: "Et år siden begyndelsen. Hele historien er stadig vores.",
+    gallery,
+    caption: "Et år siden begyndelsen.<br>Hele historien er stadig vores.",
     eyebrow: "Et lille eventyr for os to",
     progress: { label: state.chapter > 0 ? "Rejsen venter" : "Velkommen", value: 0 },
     content,
@@ -297,13 +362,13 @@ function renderChapter() {
       <label class="answer-label" for="answer">${state.chapter === 1 ? "Skriv summen" : "Dit svar"}</label>
       <div class="answer-row">
         <input class="answer-input" id="answer" name="answer" type="text" autocomplete="off" placeholder="${feedbackCorrect ? "Svar godkendt" : chapter.placeholder}" aria-describedby="answer-feedback" ${feedbackCorrect ? "disabled" : "required"}>
-        <button class="button answer-submit" type="${feedbackCorrect ? "button" : "submit"}" ${feedbackCorrect ? "disabled" : ""}>${feedbackCorrect ? "Godkendt ✓" : 'Svar <span class="arrow" aria-hidden="true">→</span>'}</button>
+        <button class="button answer-submit" type="${feedbackCorrect ? "button" : "submit"}" ${feedbackCorrect ? "disabled" : ""}>${feedbackCorrect ? "Godkendt ✓" : "Svar"}</button>
       </div>
       <p class="feedback${feedbackCorrect ? " is-correct" : ""}" id="answer-feedback" role="status" aria-live="polite">${feedbackCorrect ? `<span class="correct-mark" aria-hidden="true">✓</span><span class="feedback-copy"><strong>Rigtigt svar!</strong>${feedbackText}</span>` : feedbackText}</p>
     </form>
     <div class="action-row">
       <button class="text-button" type="button" data-action="hint">${hintOpen ? "Skjul ledetråd" : "Åbn ledetråd"}</button>
-      ${feedbackCorrect ? `<button class="button" type="button" data-action="next">Fortsæt <span class="arrow" aria-hidden="true">→</span></button>` : ""}
+      ${feedbackCorrect ? `<button class="button" type="button" data-action="next">Fortsæt</button>` : ""}
     </div>
     <div class="hint-box" ${hintOpen ? "" : "hidden"}>${chapter.hint}</div>
   `;
@@ -342,13 +407,7 @@ function checkAnswer(value) {
     if (chapter.digit) state.digits[String.fromCharCode(65 + state.chapter)] = chapter.digit;
     saveState();
   } else {
-    feedbackText = [
-      "Ikke helt — prøv igen. Du skal nok finde sporet.",
-      "Tæt på. Tag cifrene ét ad gangen og læg dem sammen.",
-      "Ikke endnu. Tænk på datoen, hvor vi blev kærester.",
-      "Se på, hvor meget hvert spring vokser.",
-      "Læs roligt ned langs venstre side."
-    ][state.chapter];
+    feedbackText = chapter.incorrect;
     feedbackCorrect = false;
   }
   renderChapter();
@@ -366,7 +425,7 @@ function renderLock() {
       </div>
       <p class="feedback" id="lock-feedback" aria-live="polite"></p>
       <p class="lock-note">Husk datoen, der startede vores historie. Du kan prøve så mange gange, du vil.</p>
-      <div class="action-row"><button class="button" type="submit">Lås op <span class="arrow" aria-hidden="true">→</span></button></div>
+      <div class="action-row"><button class="button" type="submit">Lås op</button></div>
     </form>
   `;
   app.innerHTML = viewFrame({
@@ -375,7 +434,7 @@ function renderLock() {
     eyebrow: "Nu samles historien",
     progress: {
       label: `${String(CONFIG.chapters.length + 1).padStart(2, "0")} / ${String(CONFIG.chapters.length + 1).padStart(2, "0")}`,
-      value: 92
+      value: Math.round((CONFIG.chapters.length / (CONFIG.chapters.length + 1)) * 100)
     },
     content
   });
@@ -439,12 +498,6 @@ function renderGift() {
     <p class="eyebrow">Til Kathrine · 27. december 2026</p>
     <h1 style="font-size:clamp(38px,4vw,55px)">Et år fyldt<br>med minder.</h1>
     <p class="body-copy gift-intro">Og selvom vi allerede har oplevet en masse sammen, er der stadig mange minder, vi mangler at skabe.<br><br>Derfor er din gave ikke bare en ting.<br><br>Det er endnu en oplevelse sammen med mig.</p>
-    <section class="gift-reveal">
-      <p class="eyebrow">Vores næste lille eventyr</p>
-      <h2>Vi skal på<br>bowlingdate!</h2>
-      <p class="gift-value">En bowlingoplevelse for os to · værdi 300 kr.</p>
-    </section>
-    <div class="collage" aria-label="Billeder fra vores første år">${collage}</div>
     <section class="closing-letter" aria-label="Et brev til Puggi">
       <p class="closing-greeting"><strong>Kære Puggi ❤️</strong></p>
       <p>Tak for et helt år, hvor du har været min fantastiske kæreste, både på godt og ondt.</p>
@@ -456,33 +509,47 @@ function renderGift() {
       <p class="closing-emphasis"><strong>(Og ja, jeg elsker dig MEST!) ❤️</strong></p>
       <p class="closing-signature">Kærlig hilsen<br>Din Basse</p>
     </section>
-    <section class="date-choice">
-      <p class="eyebrow">Vores næste minde</p>
-      <h3>Hvornår passer det dig?</h3>
-      <p class="body-copy">Vælg en dag og et tidspunkt, der passer dig til vores bowlingdate.</p>
-      <form class="date-form" id="gift-date-form">
-        <div class="date-time-fields">
-          <label class="appointment-field" for="gift-date">Dato
-            <input class="answer-input" id="gift-date" name="gift-date" type="date" min="${copenhagenDateString()}" value="${state.giftDate}" required>
-          </label>
-          <label class="appointment-field" for="gift-time">Tidspunkt
-            <input class="answer-input" id="gift-time" name="gift-time" type="time" value="${state.giftTime}" required>
-          </label>
-        </div>
-        <div class="action-row"><button class="button" type="submit">${state.giftDate && state.giftTime ? "Opdatér og åbn Kalender" : "Gem og åbn Kalender"}</button></div>
-        <p class="feedback${state.giftDate && state.giftTime ? " is-correct" : ""}" id="gift-date-feedback" aria-live="polite">${chosenMoment}</p>
-        <p class="calendar-note">Google Kalender åbner med aftalen udfyldt. Tryk <strong>Gem</strong> derinde for at tilføje den.</p>
-        <a class="calendar-link" id="calendar-link" href="${state.giftDate && state.giftTime ? googleCalendarUrl(state.giftDate, state.giftTime) : ""}" target="_blank" rel="noopener" ${state.giftDate && state.giftTime ? "" : "hidden"}>Åbn aftalen i Google Kalender →</a>
-      </form>
-    </section>
+    <div class="action-row"><button class="button" id="reveal-gift" type="button" aria-controls="gift-details">Se din gave</button></div>
+    <div id="gift-details" hidden>
+      <section class="gift-reveal">
+        <p class="eyebrow">Vores næste lille eventyr</p>
+        <h2 id="gift-reveal-title" tabindex="-1">Vi skal på<br>bowlingdate!</h2>
+        <p class="gift-value">En bowlingoplevelse for os to · værdi 300 kr.</p>
+      </section>
+      <div class="collage" aria-label="Billeder fra vores første år">${collage}</div>
+      <section class="date-choice">
+        <p class="eyebrow">Vores næste minde</p>
+        <h3>Hvornår passer det dig?</h3>
+        <p class="body-copy">Vælg en dag og et tidspunkt, der passer dig til vores bowlingdate.</p>
+        <form class="date-form" id="gift-date-form">
+          <div class="date-time-fields">
+            <label class="appointment-field" for="gift-date">Dato
+              <input class="answer-input" id="gift-date" name="gift-date" type="date" min="${copenhagenDateString()}" value="${state.giftDate}" required>
+            </label>
+            <label class="appointment-field" for="gift-time">Tidspunkt
+              <input class="answer-input" id="gift-time" name="gift-time" type="time" value="${state.giftTime}" required>
+            </label>
+          </div>
+          <div class="action-row"><button class="button" type="submit">${state.giftDate && state.giftTime ? "Opdatér og åbn Kalender" : "Gem og åbn Kalender"}</button></div>
+          <p class="feedback${state.giftDate && state.giftTime ? " is-correct" : ""}" id="gift-date-feedback" aria-live="polite">${chosenMoment}</p>
+          <p class="calendar-note">Google Kalender åbner med aftalen udfyldt. Tryk <strong>Gem</strong> derinde for at tilføje den.</p>
+          <a class="calendar-link" id="calendar-link" href="${state.giftDate && state.giftTime ? googleCalendarUrl(state.giftDate, state.giftTime) : ""}" target="_blank" rel="noopener" ${state.giftDate && state.giftTime ? "" : "hidden"}>Åbn aftalen i Google Kalender →</a>
+        </form>
+      </section>
+    </div>
   `;
   app.innerHTML = viewFrame({
     image: "13.jpg",
-    caption: "Flere minder venter — næste stop: bowling.",
+    caption: "Et år fyldt med øjeblikke, jeg gemmer i hjertet.",
     eyebrow: "Et nyt kapitel begynder",
     progress: { label: "Historien fortsætter", value: 100 },
     content,
     footer: true
+  });
+  document.querySelector("#reveal-gift").addEventListener("click", (event) => {
+    document.querySelector("#gift-details").hidden = false;
+    event.currentTarget.remove();
+    document.querySelector("#gift-reveal-title").focus();
   });
   document.querySelector("#gift-date-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -523,6 +590,14 @@ function bindPhotoFallbacks() {
 
 function bindCommon() {
   bindPhotoFallbacks();
+  document.querySelectorAll('input[name="theme-choice"]').forEach((input) => input.addEventListener("change", (event) => {
+    chooseTheme(event.currentTarget.value);
+    document.querySelectorAll(".theme-option").forEach((option) => {
+      option.classList.toggle("is-selected", option.querySelector("input").checked);
+    });
+    document.querySelector(".theme-choice-hint").textContent = "Temaet låses, når du starter spillet.";
+    document.querySelector('[data-action="begin"]').disabled = false;
+  }));
   document.querySelectorAll('[data-action="begin"]').forEach((button) => button.addEventListener("click", () => {
     window.clearInterval(window.timerInterval);
     state.screen = "chapter";
@@ -591,4 +666,5 @@ function render() {
   else renderWelcome();
 }
 
+applyTheme(selectedTheme || "dark");
 render();
