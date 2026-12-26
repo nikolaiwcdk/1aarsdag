@@ -317,7 +317,7 @@ function renderWelcome() {
     gallery,
     caption: "Et år siden begyndelsen.<br>Hele historien er stadig vores.",
     eyebrow: "Et lille eventyr for os to",
-    progress: { label: state.chapter > 0 ? "Rejsen venter" : "Velkommen", value: 0 },
+    progress: { label: state.chapter > 0 ? "Rejsen venter" : "Puggi + Basse", value: 0 },
     content,
     footer: true
   });
